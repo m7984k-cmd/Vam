@@ -1,0 +1,27 @@
+{
+  "name": "مدیریت بدهی‌ها و اقساط",
+  "short_name": "بدهی‌ها",
+  "description": "ثبت وام‌ها، قرض‌ها، بدهی‌ها و چک‌ها با یادآوری اقساط",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fb",
+  "theme_color": "#1e40af",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20512%20512'%3E%3Crect%20width%3D'512'%20height%3D'512'%20rx%3D'96'%20fill%3D'%231e40af'%2F%3E%3Cpath%20d%3D'M112%20176c0-17.7%2014.3-32%2032-32h224c17.7%200%2032%2014.3%2032%2032v40H112v-40z'%20fill%3D'%23fff'%2F%3E%3Crect%20x%3D'112'%20y%3D'216'%20width%3D'288'%20height%3D'160'%20rx%3D'24'%20fill%3D'%23fff'%2F%3E%3Ccircle%20cx%3D'352'%20cy%3D'296'%20r%3D'22'%20fill%3D'%231e40af'%2F%3E%3C%2Fsvg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20512%20512'%3E%3Crect%20width%3D'512'%20height%3D'512'%20rx%3D'96'%20fill%3D'%231e40af'%2F%3E%3Cpath%20d%3D'M112%20176c0-17.7%2014.3-32%2032-32h224c17.7%200%2032%2014.3%2032%2032v40H112v-40z'%20fill%3D'%23fff'%2F%3E%3Crect%20x%3D'112'%20y%3D'216'%20width%3D'288'%20height%3D'160'%20rx%3D'24'%20fill%3D'%23fff'%2F%3E%3Ccircle%20cx%3D'352'%20cy%3D'296'%20r%3D'22'%20fill%3D'%231e40af'%2F%3E%3C%2Fsvg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

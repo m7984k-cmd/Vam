@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e40af">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="بدهی‌ها">
+<link rel="manifest" href="manifest.json">
+<title>مدیریت بدهی‌ها و اقساط</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Tahoma, Arial, sans-serif;
+    background: #f5f7fb;
+    color: #1f2937;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    background: #1e40af; color: #fff; padding: 12px 16px;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.15);
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .topbar h1 { font-size: 16px; margin: 0; flex: 1; }
+  .topbar button {
+    background: rgba(255,255,255,.15); color: #fff; border: 0;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    font-family: inherit; font-size: 13px;
+  }
+  .topbar button.on { background: #16a34a; }
+  .topbar button.denied { background: #dc2626; }
+  .topbar button.install { background: #16a34a; }
+
+  main { padding: 14px; max-width: 700px; margin: 0 auto; }
+  .page { display: none; animation: fade .2s; }
+  .page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  h2 { font-size: 16px; margin: 0 0 12px; }
+
+  .card {
+    background: #fff; border-radius: 14px; padding: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 14px;
+  }
+
+  .summary {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 10px; margin-bottom: 14px;
+  }
+  .summary > div {
+    background: #fff; border-radius: 14px; padding: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  }
+  .summary .label { font-size: 11px; color: #6b7280; }
+  .summary .value { font-size: 17px; font-weight: bold; margin-top: 4px; }
+
+  .upcoming-list { display: grid; gap: 10px; }
+
+  .payment-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px; border-radius: 12px; border-right: 6px solid #9ca3af;
+    background: #f9fafb; gap: 8px;
+  }
+  .payment-item.item-safe { background: #f0fdf4; border-right-color: #16a34a; }
+  .payment-item.item-warning { background: #fefce8; border-right-color: #ca8a04; }
+  .payment-item.item-soon { background: #fff7ed; border-right-color: #ea580c; }
+  .payment-item.item-urgent { background: #ffedd5; border-right-color: #dc2626; }
+  .payment-item.item-overdue { background: #fee2e2; border-right-color: #991b1b; }
+
+  .payment-item .info { flex: 1; min-width: 0; }
+  .payment-item .info .party {
+    font-weight: bold; font-size: 14px; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .payment-item .info .meta { font-size: 11px; color: #4b5563; }
+  .payment-item .info .meta span { margin-left: 10px; display: inline-block; }
+
+  .payment-item .amount-box { text-align: left; flex-shrink: 0; }
+  .payment-item .amount { font-size: 14px; font-weight: bold; }
+  .payment-item .days { font-size: 12px; font-weight: bold; margin-top: 2px; }
+  .payment-item .days.overdue { color: #991b1b; }
+  .payment-item .days.urgent { color: #c2410c; }
+  .payment-item .days.soon { color: #c2410c; }
+  .payment-item .days.warning { color: #a16207; }
+  .payment-item .days.safe { color: #15803d; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: #6b7280; }
+  .empty-state .icon { font-size: 42px; margin-bottom: 10px; opacity: .5; }
+
+  form { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 560px) { form { grid-template-columns: 1fr 1fr; } }
+  label { font-size: 12px; display: block; margin-bottom: 4px; color: #4b5563; }
+  input, select {
+    width: 100%; padding: 11px 10px; border: 1px solid #d1d5db;
+    border-radius: 10px; font-family: inherit; font-size: 15px;
+    background: #fff;
+  }
+  input[readonly] { background: #f3f4f6; color: #6b7280; }
+  button {
+    padding: 11px 16px; border: 0; border-radius: 10px;
+    background: #2563eb; color: #fff; cursor: pointer;
+    font-family: inherit; font-size: 15px; font-weight: 600;
+  }
+  button:active { transform: scale(.98); }
+  button.secondary { background: #6b7280; }
+  button.danger { background: #dc2626; }
+  button.green { background: #16a34a; }
+  .actions { display: flex; gap: 8px; margin-top: 4px; }
+  .actions button { flex: 1; }
+  .hint { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #e5e7eb; text-align: right; font-size: 12px; }
+  th { background: #f3f4f6; font-size: 11px; }
+  .badge { padding: 2px 7px; border-radius: 999px; font-size: 10px; display: inline-block; white-space: nowrap; }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.warn { background: #fef9c3; color: #854d0e; }
+  .badge.bad { background: #fee2e2; color: #991b1b; }
+  .badge-safe { background: #dcfce7; color: #166534; }
+  .badge-warning { background: #fef9c3; color: #854d0e; }
+  .badge-soon { background: #ffedd5; color: #c2410c; }
+  .badge-urgent { background: #fed7aa; color: #9a3412; }
+  .badge-overdue { background: #fee2e2; color: #991b1b; }
+  td button { padding: 5px 8px; font-size: 11px; margin-left: 4px; border-radius: 6px; }
+
+  .date-group { display: flex; gap: 4px; align-items: center; }
+  .date-group select { padding: 11px 4px; font-size: 14px; }
+  .date-group .sep { color: #9ca3af; font-weight: bold; }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .section-header h2 { margin: 0; }
+  .badge-count {
+    background: #dc2626; color: #fff; font-size: 12px; padding: 3px 12px;
+    border-radius: 999px; font-weight: bold;
+  }
+  .badge-count.zero { background: #16a34a; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 10px; font-size: 10px;
+    color: #4b5563; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e5e7eb;
+  }
+  .legend span::before {
+    content: ''; display: inline-block; width: 10px; height: 10px;
+    border-radius: 3px; margin-left: 4px; vertical-align: middle;
+  }
+  .legend .l-overdue::before { background: #dc2626; }
+  .legend .l-urgent::before { background: #ea580c; }
+  .legend .l-soon::before { background: #f59e0b; }
+  .legend .l-warning::before { background: #ca8a04; }
+  .legend .l-safe::before { background: #16a34a; }
+
+  .settings-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 1px solid #e5e7eb; gap: 10px;
+  }
+  .settings-item:last-child { border-bottom: 0; }
+  .settings-item .text { flex: 1; }
+  .settings-item .title { font-size: 14px; font-weight: 600; }
+  .settings-item .desc { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .settings-item button { padding: 8px 14px; font-size: 13px; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #fff; border-top: 1px solid #e5e7eb;
+    display: flex; z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -2px 12px rgba(0,0,0,.05);
+  }
+  .bottom-nav button {
+    flex: 1; background: none; border: 0; padding: 10px 4px 8px;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 3px; font-size: 10px; color: #6b7280;
+    cursor: pointer; font-weight: normal; border-radius: 0;
+  }
+  .bottom-nav button.active { color: #1e40af; font-weight: bold; }
+  .bottom-nav button .icon { font-size: 20px; line-height: 1; }
+
+  .banner {
+    background: #fef3c7; border: 1px solid #f59e0b;
+    padding: 12px; border-radius: 12px; margin-bottom: 14px;
+    font-size: 13px; display: none;
+  }
+  .banner.show { display: block; }
+  .banner button { margin-top: 8px; padding: 6px 12px; font-size: 12px; }
+
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: #fff; padding: 10px 20px; border-radius: 999px;
+    font-size: 13px; z-index: 999; opacity: 0; transition: opacity .3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1 id="appTitle">مدیریت بدهی‌ها</h1>
+  <button id="installBtn" class="install" style="display:none">📲 نصب</button>
+  <button id="notifBtn">🔔</button>
+</div>
+
+<main>
+  <!-- Migration banner -->
+  <div class="banner" id="migrationBanner">
+    <div id="migrationText"></div>
+    <button onclick="doMigration()">انتقال داده‌ها</button>
+    <button class="secondary" onclick="dismissMigration()" style="background:#9ca3af;margin-right:6px">رد کردن</button>
+  </div>
+
+  <!-- Dashboard -->
+  <section id="dashboardPage" class="page active">
+    <div class="summary">
+      <div><div class="label">جمع کل</div><div class="value" id="dashSumTotal">۰</div></div>
+      <div><div class="label">باقی‌مانده</div><div class="value" id="dashSumRemain" style="color:#dc2626">۰</div></div>
+      <div><div class="label">پرداخت‌شده</div><div class="value" id="dashSumPaid" style="color:#15803d">۰</div></div>
+      <div><div class="label">تعداد موارد</div><div class="value" id="dashCount">۰</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <h2>پرداخت‌های پیش رو</h2>
+        <span class="badge-count zero" id="upcomingCount">۰</span>
+      </div>
+      <div class="upcoming-list" id="upcomingList"></div>
+      <div class="legend">
+        <span class="l-overdue">سررسید گذشته</span>
+        <span class="l-urgent">تا ۳ روز</span>
+        <span class="l-soon">۴ تا ۷ روز</span>
+        <span class="l-warning">۸ تا ۳۰ روز</span>
+        <span class="l-safe">بیش از ۳۰ روز</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- List -->
+  <section id="listPage" class="page">
+    <div class="card" style="padding:0;overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>نوع</th>
+            <th>طرف حساب</th>
+            <th>کل</th>
+            <th>اقساط</th>
+            <th>باقی‌مانده</th>
+            <th>قسط بعدی</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody id="listBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Add/Edit -->
+  <section id="addPage" class="page">
+    <div class="card">
+      <h2 id="formTitle">ثبت مورد جدید</h2>
+      <form id="debtForm">
+        <div>
+          <label>نوع</label>
+          <select id="type">
+            <option value="وام">وام</option>
+            <option value="قرض">قرض</option>
+            <option value="بدهی">بدهی</option>
+            <option value="چک">چک</option>
+          </select>
+        </div>
+        <div>
+          <label>طرف حساب / طلبکار</label>
+          <input id="party" required>
+        </div>
+        <div>
+          <label>مبلغ کل (تومان)</label>
+          <input id="total" type="number" min="0" required inputmode="numeric">
+        </div>
+        <div>
+          <label>تعداد اقساط</label>
+          <input id="installments" type="number" min="1" value="1" required inputmode="numeric">
+        </div>
+        <div>
+          <label>اقساط پرداخت‌شده</label>
+          <input id="paidInstallments" type="number" min="0" value="0" inputmode="numeric">
+        </div>
+        <div>
+          <label>مبلغ هر قسط</label>
+          <input id="perInstallment" readonly>
+        </div>
+        <div>
+          <label>تاریخ شروع وام (شمسی)</label>
+          <div class="date-group" id="startDate"></div>
+          <div class="hint">اولین قسط یک ماه بعد از این تاریخ است.</div>
+        </div>
+        <div>
+          <label>تاریخ سررسید نهایی / چک</label>
+          <div class="date-group" id="dueDate"></div>
+        </div>
+        <div>
+          <label>نرخ سود (اختیاری)</label>
+          <input id="rate" type="number" step="0.01" min="0" inputmode="decimal">
+        </div>
+        <div>
+          <label>توضیحات</label>
+          <input id="note">
+        </div>
+        <div class="actions" style="grid-column:1/-1">
+          <button type="submit" id="submitBtn">ثبت</button>
+          <button type="button" id="cancelBtn" class="secondary" hidden>انصراف</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settingsPage" class="page">
+    <div class="card">
+      <h2>تنظیمات و پشتیبان</h2>
+      <div class="settings-item">
+        <div class="text">
+          <div class="title">📤 پشتیبان‌گیری</div>
+          <div class="desc">ذخیرهٔ اطلاعات در فایل JSON</div>
+        </div>
+        <button class="green" onclick="exportData()">ذخیره</button>
+      </div>
+      <div class="settings-item">
+        <div class="text">
+          <div class="title">📥 بازیابی</div>
+          <div class="desc">بارگذاری فایل پشتیبان (داده‌های فعلی جایگزین می‌شود)</div>
+        </div>
+        <button onclick="document.getElementById('importFile').click()">انتخاب فایل</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="handleImport(event)">
+      </div>
+      <div class="settings-item">
+        <div class="text">
+          <div class="title">🔔 اعلان‌ها</div>
+          <div class="desc" id="notifDesc">فعال‌سازی اعلان مرورگر</div>
+        </div>
+        <button id="notifBtn2">فعال</button>
+      </div>
+      <div class="settings-item">
+        <div class="text">
+          <div class="title">📲 نصب روی گوشی</div>
+          <div class="desc" id="installDesc">افزودن به صفحه اصلی</div>
+        </div>
+        <button id="installBtn2">راهنما</button>
+      </div>
+      <div class="settings-item">
+        <div class="text">
+          <div class="title">🗑 پاک کردن همه داده‌ها</div>
+          <div class="desc">حذف کامل موارد ثبت‌شده</div>
+        </div>
+        <button class="danger" onclick="clearAll()">پاک کن</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12px;color:#6b7280;line-height:1.8">
+        <div>نسخه: <b>2.0 (PWA)</b></div>
+        <div>اطلاعات فقط در همین دستگاه ذخیره می‌شود.</div>
+        <div>برای انتقال بین دستگاه‌ها از پشتیبان‌گیری/بازیابی استفاده کن.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button data-page="dashboard" class="active"><span class="icon">📊</span>داشبورد</button>
+  <button data-page="list"><span class="icon">📋</span>لیست</button>
+  <button data-page="add"><span class="icon">➕</span>ثبت</button>
+  <button data-page="settings"><span class="icon">⚙️</span>تنظیمات</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Jalali date utilities =====
+function toJalali(gy, gm, gd) {
+  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  const gy2 = (gm > 2) ? (gy + 1) : gy;
+  let days = (365*gy) + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100)
+             + Math.floor((gy2+399)/400) - 80 + gd + g_d_m[gm-1];
+  jy += 33 * Math.floor(days / 12053); days %= 12053;
+  jy += 4 * Math.floor(days / 1461); days %= 1461;
+  if (days > 365) { jy += Math.floor((days-1)/365); days = (days-1) % 365; }
+  const jm = (days < 186) ? 1 + Math.floor(days/31) : 7 + Math.floor((days-186)/30);
+  const jd = 1 + ((days < 186) ? (days % 31) : ((days-186) % 30));
+  return [jy, jm, jd];
+}
+
+function toGregorian(jy, jm, jd) {
+  jy += 1595;
+  let days = -355668 + (365*jy) + (Math.floor(jy/33)*8)
+             + Math.floor(((jy % 33)+3)/4) + jd
+             + ((jm < 7) ? (jm-1)*31 : ((jm-7)*30) + 186);
+  let gy = 400 * Math.floor(days / 146097); days %= 146097;
+  if (days > 36524) {
+    days--; gy += 100 * Math.floor(days / 36524);
+    days %= 36524; if (days >= 365) days++;
+  }
+  gy += 4 * Math.floor(days / 1461); days %= 1461;
+  if (days > 365) { gy += Math.floor((days-1)/365); days = (days-1) % 365; }
+  let gd = days + 1;
+  const leap = (gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0);
+  const sal_a = [0,31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  let gm;
+  for (gm = 1; gm < 13 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
+  return [gy, gm, gd];
+}
+
+function jalaliMonthLength(jy, jm) {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  const [gy, gm, gd] = toGregorian(jy, 12, 30);
+  const [jy2, jm2, jd2] = toJalali(gy, gm, gd);
+  return (jy2 === jy && jm2 === 12 && jd2 === 30) ? 30 : 29;
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function jalaliToday() {
+  const n = new Date();
+  const [jy, jm, jd] = toJalali(n.getFullYear(), n.getMonth()+1, n.getDate());
+  return `${jy}/${pad2(jm)}/${pad2(jd)}`;
+}
+
+function addMonthsJalali(dateStr, months) {
+  const [y, m, d] = dateStr.split('/').map(Number);
+  const totalMonths = y * 12 + (m - 1) + months;
+  const newY = Math.floor(totalMonths / 12);
+  const newM = (totalMonths % 12) + 1;
+  const maxDay = jalaliMonthLength(newY, newM);
+  const newD = Math.min(d, maxDay);
+  return `${newY}/${pad2(newM)}/${pad2(newD)}`;
+}
+
+function jalaliToDays(dateStr) {
+  if (!dateStr) return null;
+  const [y, m, d] = dateStr.split('/').map(Number);
+  if ([y,m,d].some(isNaN)) return null;
+  const [gy, gm, gd] = toGregorian(y, m, d);
+  return Math.floor(new Date(gy, gm-1, gd).getTime() / 86400000);
+}
+
+function daysUntil(dateStr) {
+  const target = jalaliToDays(dateStr);
+  if (target === null) return null;
+  const now = new Date();
+  const today = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86400000);
+  return target - today;
+}
+
+// ===== Date picker =====
+function createDateInput(container) {
+  const yearSel = document.createElement('select');
+  const monthSel = document.createElement('select');
+  const daySel = document.createElement('select');
+  const sep1 = document.createElement('span'); sep1.className='sep'; sep1.textContent='/';
+  const sep2 = document.createElement('span'); sep2.className='sep'; sep2.textContent='/';
+
+  yearSel.innerHTML = '<option value="">—</option>' +
+    Array.from({length: 50}, (_,i)=>1395+i).map(y=>`<option value="${y}">${y}</option>`).join('');
+  monthSel.innerHTML = '<option value="">—</option>' +
+    Array.from({length: 12}, (_,i)=>i+1).map(m=>`<option value="${m}">${pad2(m)}</option>`).join('');
+
+  function updateDays() {
+    const y = yearSel.value ? parseInt(yearSel.value) : 1403;
+    const m = monthSel.value ? parseInt(monthSel.value) : 1;
+    const len = jalaliMonthLength(y, m);
+    const current = daySel.value;
+    daySel.innerHTML = '<option value="">—</option>' +
+      Array.from({length: len}, (_,i)=>i+1).map(d=>`<option value="${d}">${pad2(d)}</option>`).join('');
+    if (current && parseInt(current) <= len) daySel.value = current;
+  }
+
+  yearSel.onchange = updateDays;
+  monthSel.onchange = updateDays;
+  updateDays();
+
+  container.appendChild(yearSel); container.appendChild(sep1);
+  container.appendChild(monthSel); container.appendChild(sep2);
+  container.appendChild(daySel);
+
+  return {
+    get() {
+      const y = yearSel.value, m = monthSel.value, d = daySel.value;
+      if (!y || !m || !d) return '';
+      return `${y}/${pad2(m)}/${pad2(d)}`;
+    },
+    set(val) {
+      if (!val) { yearSel.value=''; monthSel.value=''; daySel.value=''; return; }
+      const p = val.split('/');
+      yearSel.value = p[0];
+      monthSel.value = parseInt(p[1]);
+      updateDays();
+      daySel.value = parseInt(p[2]);
+    },
+    setToday() { this.set(jalaliToday()); }
+  };
+}
+
+// ===== Storage =====
+const NEW_KEY = 'debtsAppPWA';
+const OLD_KEYS = ['debtsAppV1','debtsAppV2','debtsAppV3','debtsAppV4','debtsAppV5'];
+const NOTIF_KEY = 'debtsAppNotified';
+const MIGRATION_DISMISSED_KEY = 'debtsAppMigDismissed';
+
+let items = [];
+try { items = JSON.parse(localStorage.getItem(NEW_KEY) || '[]'); } catch { items = []; }
+let editId = null;
+let deferredInstallPrompt = null;
+
+const $ = id => document.getElementById(id);
+const startDateInput = createDateInput($('startDate'));
+const dueDateInput = createDateInput($('dueDate'));
+
+function save() { localStorage.setItem(NEW_KEY, JSON.stringify(items)); }
+function fmt(n) { return Number(n||0).toLocaleString('fa-IR'); }
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== Business logic =====
+function isSinglePayment(item) {
+  if (item.type === 'چک') return true;
+  return Number(item.installments || 1) <= 1;
+}
+
+function paidAmount(item) {
+  const ins = Math.max(1, Number(item.installments || 1));
+  const paid = Math.min(ins, Math.max(0, Number(item.paidInstallments || 0)));
+  const total = Number(item.total || 0);
+  if (paid >= ins) return total;
+  return Math.round(paid * (total / ins));
+}
+
+function remainingAmount(item) {
+  return Number(item.total || 0) - paidAmount(item);
+}
+
+function getNextPaymentInfo(item) {
+  const total = Number(item.total || 0);
+  const remain = remainingAmount(item);
+  if (remain <= 0) return null;
+  if (isSinglePayment(item)) {
+    return { date: item.due || item.start || null, amount: remain, installmentNum: 1, totalIns: 1, isFinal: true };
+  }
+  const ins = Math.max(1, Number(item.installments || 1));
+  const paid = Math.min(ins, Number(item.paidInstallments || 0));
+  const nextNum = paid + 1;
+  const perIns = Math.round(total / ins);
+  let date = null;
+  if (item.start) date = addMonthsJalali(item.start, nextNum);
+  else if (item.due) date = item.due;
+  return { date, amount: perIns, installmentNum: nextNum, totalIns: ins, isFinal: nextNum === ins };
+}
+
+function getUrgencyLevel(days) {
+  if (days === null || days === undefined) return 'safe';
+  if (days < 0) return 'overdue';
+  if (days <= 3) return 'urgent';
+  if (days <= 7) return 'soon';
+  if (days <= 30) return 'warning';
+  return 'safe';
+}
+
+function urgencyLabel(days) {
+  if (days === null || days === undefined) return 'بدون تاریخ';
+  if (days < 0) return `${fmt(-days)} روز گذشته`;
+  if (days === 0) return 'امروز';
+  if (days === 1) return 'فردا';
+  return `${fmt(days)} روز مانده`;
+}
+
+function itemStatus(item) {
+  if (remainingAmount(item) <= 0) return { text:'تسویه شده', cls:'ok' };
+  const next = getNextPaymentInfo(item);
+  if (next && next.date && next.date < jalaliToday()) return { text:'سررسید گذشته', cls:'bad' };
+  return { text:'جاری', cls:'warn' };
+}
+
+// ===== Form helpers =====
+function updatePerInstallmentField() {
+  const total = Number($('total').value || 0);
+  const ins = Number($('installments').value || 1);
+  $('perInstallment').value = (total > 0 && ins > 0) ? fmt(Math.round(total / ins)) : '';
+}
+
+$('total').oninput = updatePerInstallmentField;
+$('installments').oninput = function() {
+  const ins = Math.max(1, Number(this.value || 1));
+  if (Number($('paidInstallments').value || 0) > ins) $('paidInstallments').value = ins;
+  updatePerInstallmentField();
+};
+$('paidInstallments').oninput = function() {
+  const ins = Math.max(1, Number($('installments').value || 1));
+  if (Number(this.value || 0) > ins) this.value = ins;
+};
+$('type').onchange = function() {
+  if (this.value === 'چک') {
+    $('installments').value = 1;
+    $('paidInstallments').value = 0;
+    updatePerInstallmentField();
+  }
+};
+
+// ===== Rendering =====
+function renderAll() { renderDashboard(); renderList(); }
+
+function renderDashboard() {
+  const list = $('upcomingList');
+  list.innerHTML = '';
+  let total = 0, paid = 0, remain = 0;
+  const upcoming = [];
+
+  items.forEach(item => {
+    total += Number(item.total || 0);
+    paid += paidAmount(item);
+    remain += remainingAmount(item);
+    if (remainingAmount(item) <= 0) return;
+    const next = getNextPaymentInfo(item);
+    if (!next) return;
+    const days = daysUntil(next.date);
+    const level = getUrgencyLevel(days);
+    upcoming.push({ item, next, days, level });
+  });
+
+  upcoming.sort((a, b) => {
+    const da = a.days === null ? 999999 : a.days;
+    const db = b.days === null ? 999999 : b.days;
+    return da - db;
+  });
+
+  $('dashSumTotal').textContent = fmt(total);
+  $('dashSumPaid').textContent = fmt(paid);
+  $('dashSumRemain').textContent = fmt(remain);
+  $('dashCount').textContent = fmt(items.length);
+
+  const countBadge = $('upcomingCount');
+  countBadge.textContent = fmt(upcoming.length);
+  countBadge.className = 'badge-count' + (upcoming.length === 0 ? ' zero' : '');
+
+  if (upcoming.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">✓</div><div>همه چیز تسویه شده یا موردی نیست.</div></div>`;
+    return;
+  }
+
+  upcoming.forEach(({ item, next, days, level }) => {
+    const el = document.createElement('div');
+    el.className = `payment-item item-${level}`;
+    const dateLabel = next.date || 'تاریخ تعیین نشده';
+    const insLabel = next.isFinal
+      ? (isSinglePayment(item) ? 'پرداخت کامل' : 'قسط آخر')
+      : `قسط ${fmt(next.installmentNum)} از ${fmt(next.totalIns)}`;
+    el.innerHTML = `
+      <div class="info">
+        <div class="party">${escapeHtml(item.party)} <span class="badge" style="background:#e0e7ff;color:#3730a3">${escapeHtml(item.type)}</span></div>
+        <div class="meta">
+          <span>📅 ${escapeHtml(dateLabel)}</span>
+          <span>📋 ${insLabel}</span>
+        </div>
+      </div>
+      <div class="amount-box">
+        <div class="amount">${fmt(next.amount)} تومان</div>
+        <div class="days ${level}">${urgencyLabel(days)}</div>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+function renderList() {
+  const tbody = $('listBody');
+  tbody.innerHTML = '';
+
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#6b7280">موردی ثبت نشده است.</td></tr>';
+    return;
+  }
+
+  items.forEach(item => {
+    const r = remainingAmount(item);
+    const ins = Number(item.installments || 1);
+    const paidCount = Math.min(ins, Number(item.paidInstallments || 0));
+    const next = getNextPaymentInfo(item);
+
+    let nextCell = '-';
+    if (next && next.date) {
+      const d = daysUntil(next.date);
+      const level = getUrgencyLevel(d);
+      nextCell = `<span class="badge badge-${level}">${escapeHtml(next.date)}</span>`;
+    }
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(item.type)}</td>
+      <td>${escapeHtml(item.party)}</td>
+      <td>${fmt(item.total)}</td>
+      <td>${fmt(paidCount)}/${fmt(ins)}</td>
+      <td>${fmt(r)}</td>
+      <td>${nextCell}</td>
+      <td>
+        <button onclick="editItem('${item.id}')">✏️</button>
+        <button class="danger" onclick="deleteItem('${item.id}')">🗑</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ===== Actions =====
+window.deleteItem = function(id) {
+  if (!confirm('این مورد حذف شود؟')) return;
+  items = items.filter(x => String(x.id) !== String(id));
+  save(); renderAll();
+};
+
+window.editItem = function(id) {
+  const item = items.find(x => String(x.id) === String(id));
+  if (!item) return;
+  editId = item.id;
+  $('type').value = item.type;
+  $('party').value = item.party;
+  $('total').value = item.total;
+  $('installments').value = item.installments || 1;
+  $('paidInstallments').value = item.paidInstallments || 0;
+  $('rate').value = item.rate || '';
+  $('note').value = item.note || '';
+  startDateInput.set(item.start || '');
+  dueDateInput.set(item.due || '');
+  updatePerInstallmentField();
+  $('formTitle').textContent = 'ویرایش مورد';
+  $('submitBtn').textContent = 'ذخیره تغییرات';
+  $('cancelBtn').hidden = false;
+  switchPage('add');
+};
+
+function resetForm() {
+  editId = null;
+  $('debtForm').reset();
+  $('installments').value = 1;
+  $('paidInstallments').value = 0;
+  startDateInput.setToday();
+  dueDateInput.set('');
+  updatePerInstallmentField();
+  $('formTitle').textContent = 'ثبت مورد جدید';
+  $('submitBtn').textContent = 'ثبت';
+  $('cancelBtn').hidden = true;
+}
+
+$('cancelBtn').onclick = () => { resetForm(); switchPage('dashboard'); };
+
+$('debtForm').onsubmit = function(e) {
+  e.preventDefault();
+  const total = Number($('total').value);
+  const installments = Math.max(1, Number($('installments').value || 1));
+  const paidInstallments = Math.max(0, Math.min(installments, Number($('paidInstallments').value || 0)));
+
+  if (!$('party').value.trim() || !total) {
+    alert('طرف حساب و مبلغ کل را وارد کن.');
+    return;
+  }
+
+  const data = {
+    id: editId ?? Date.now(),
+    type: $('type').value,
+    party: $('party').value.trim(),
+    total, installments, paidInstallments,
+    start: startDateInput.get(),
+    due: dueDateInput.get(),
+    rate: $('rate').value,
+    note: $('note').value.trim()
+  };
+
+  if (editId) items = items.map(x => String(x.id) === String(editId) ? data : x);
+  else items.push(data);
+
+  save(); resetForm(); renderAll(); switchPage('dashboard');
+  checkAndNotify(true);
+  toast(editId ? 'ویرایش شد' : 'ثبت شد');
+};
+
+// ===== Navigation =====
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav button').forEach(t => t.classList.remove('active'));
+  $(page + 'Page').classList.add('active');
+  const btn = document.querySelector(`.bottom-nav button[data-page="${page}"]`);
+  if (btn) btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.querySelectorAll('.bottom-nav button').forEach(tab => {
+  tab.onclick = () => {
+    if (tab.dataset.page === 'add') resetForm();
+    switchPage(tab.dataset.page);
+  };
+});
+
+// ===== Export / Import =====
+function exportData() {
+  const json = JSON.stringify(items, null, 2);
+  try {
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `debts-backup-${jalaliToday().replace(/\//g,'-')}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('فایل پشتیبان ذخیره شد');
+  } catch (err) {
+    // fallback: copy to clipboard
+    navigator.clipboard.writeText(json).then(() => toast('در کلیپ‌بورد کپی شد'))
+      .catch(() => { prompt('کپی کن:', json); });
+  }
+}
+
+window.handleImport = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!Array.isArray(parsed)) throw new Error('فرمت فایل صحیح نیست');
+      if (!confirm(`${parsed.length} مورد پیدا شد. داده‌های فعلی جایگزین شوند؟`)) return;
+      items = parsed;
+      save(); renderAll(); switchPage('dashboard');
+      toast('بازیابی انجام شد');
+    } catch (err) {
+      alert('خطا در خواندن فایل: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+};
+
+window.clearAll = function() {
+  if (!confirm('همه موارد پاک شوند؟ این کار برگشت‌پذیر نیست.')) return;
+  if (!confirm('مطمئنی؟')) return;
+  items = [];
+  save(); renderAll();
+  toast('همه داده‌ها پاک شد');
+};
+
+// ===== Migration from old versions =====
+function checkMigration() {
+  if (localStorage.getItem(MIGRATION_DISMISSED_KEY) === '1') return;
+  const newData = localStorage.getItem(NEW_KEY);
+  if (newData && JSON.parse(newData).length > 0) return;
+
+  for (const key of OLD_KEYS) {
+    const oldData = localStorage.getItem(key);
+    if (!oldData) continue;
+    try {
+      const parsed = JSON.parse(oldData);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        $('migrationText').textContent = `${parsed.length} مورد از نسخه قبلی پیدا شد. انتقال داده‌ها انجام شود؟`;
+        $('migrationBanner').classList.add('show');
+        $('migrationBanner').dataset.sourceKey = key;
+        return;
+      }
+    } catch (e) {}
+  }
+}
+
+window.doMigration = function() {
+  const key = $('migrationBanner').dataset.sourceKey;
+  try {
+    const data = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(data)) {
+      items = data;
+      save();
+      renderAll();
+      $('migrationBanner').classList.remove('show');
+      toast(`${data.length} مورد منتقل شد`);
+      return;
+    }
+  } catch (e) {}
+  toast('خطا در انتقال');
+};
+
+window.dismissMigration = function() {
+  $('migrationBanner').classList.remove('show');
+  localStorage.setItem(MIGRATION_DISMISSED_KEY, '1');
+};
+
+// ===== Notifications =====
+function updateNotifUI() {
+  const btn = $('notifBtn');
+  const btn2 = $('notifBtn2');
+  const desc = $('notifDesc');
+  if (!('Notification' in window)) {
+    btn.textContent = '🔕'; btn.classList.add('denied');
+    btn2.textContent = 'ناموجود'; btn2.disabled = true;
+    desc.textContent = 'مرورگر شما اعلان را پشتیبانی نمی‌کند';
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    btn.textContent = '🔔'; btn.classList.add('on');
+    btn2.textContent = 'فعال ✓'; btn2.classList.add('green');
+    desc.textContent = 'اعلان‌ها فعال است';
+  } else if (Notification.permission === 'denied') {
+    btn.textContent = '🔕'; btn.classList.add('denied');
+    btn2.textContent = 'مسدود'; btn2.disabled = true;
+    desc.textContent = 'برای فعال‌سازی، از تنظیمات مرورگر اجازه بده';
+  } else {
+    btn.textContent = '🔔';
+    btn2.textContent = 'فعال‌سازی';
+    desc.textContent = 'برای فعال‌سازی ضربه بزن';
+  }
+}
+
+async function requestNotifications() {
+  if (!('Notification' in window)) { alert('مرورگر پشتیبانی نمی‌کند'); return; }
+  if (Notification.permission === 'granted') {
+    new Notification('اعلان‌ها فعال است', { body: 'هر وقت قسطی نزدیک شد خبر می‌دهم.' });
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    alert('اعلان‌ها مسدود شده. از تنظیمات مرورگر اجازه بده.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  updateNotifUI();
+  if (perm === 'granted') {
+    new Notification('اعلان‌ها فعال شد', { body: 'از این پس برای پرداخت‌های نزدیک اعلان می‌گیری.' });
+    checkAndNotify(true);
+  }
+}
+
+$('notifBtn').onclick = requestNotifications;
+$('notifBtn2').onclick = requestNotifications;
+
+function loadNotifiedSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]')); }
+  catch { return new Set(); }
+}
+function saveNotifiedSet(set) {
+  localStorage.setItem(NOTIF_KEY, JSON.stringify(Array.from(set).slice(-500)));
+}
+
+function checkAndNotify(force) {
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  const notified = loadNotifiedSet();
+
+  items.forEach(item => {
+    if (remainingAmount(item) <= 0) return;
+    const next = getNextPaymentInfo(item);
+    if (!next || !next.date) return;
+    const days = daysUntil(next.date);
+    if (days === null || days > 7) return;
+
+    const key = `${item.id}|${next.installmentNum}|${next.date}`;
+    if (!force && notified.has(key)) return;
+
+    const insLabel = next.isFinal
+      ? (isSinglePayment(item) ? 'پرداخت کامل' : 'قسط آخر')
+      : `قسط ${fmt(next.installmentNum)} از ${fmt(next.totalIns)}`;
+
+    let title;
+    if (days < 0) title = `⚠️ ${fmt(-days)} روز از سررسید گذشته`;
+    else if (days === 0) title = `🔴 امروز سررسید است`;
+    else if (days === 1) title = `🟠 فردا سررسید است`;
+    else title = `🟡 ${fmt(days)} روز تا سررسید`;
+
+    const body = `${item.party} — ${insLabel}\nمبلغ: ${fmt(next.amount)} تومان\nتاریخ: ${next.date}`;
+
+    try {
+      new Notification(title, { body, tag: key, requireInteraction: days <= 1, badge: undefined });
+      notified.add(key);
+    } catch (e) {}
+  });
+
+  saveNotifiedSet(notified);
+}
+
+// ===== PWA Install =====
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  $('installBtn').style.display = 'inline-block';
+});
+
+$('installBtn').onclick = async () => {
+  if (!deferredInstallPrompt) { showInstallHelp(); return; }
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  if (outcome === 'accepted') toast('نصب شد');
+  deferredInstallPrompt = null;
+  $('installBtn').style.display = 'none';
+};
+
+$('installBtn2').onclick = showInstallHelp;
+
+function showInstallHelp() {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (isIOS) {
+    alert('در Safari:\n1. دکمهٔ اشتراک‌گذاری (📤) پایین صفحه را بزن\n2. «افزودن به صفحه اصلی» را انتخاب کن\n3. نام را وارد کن و «افزودن» را بزن.');
+  } else if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+  } else {
+    alert('در Chrome اندروید:\n1. منوی سه‌نقطه (⋮) بالا\n2. «نصب برنامه» یا «افزودن به صفحه اصلی»\n3. تأیید کن.\n\nاگر دکمه نبود، شاید قبلاً نصب شده.');
+  }
+}
+
+// ===== Service Worker =====
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      // Check for updates
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (nw) nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            if (confirm('نسخه جدید آماده است. بارگذاری شود؟')) window.location.reload();
+          }
+        });
+      });
+    }).catch(err => console.log('SW:', err));
+  });
+}
+
+// ===== Init =====
+updateNotifUI();
+resetForm();
+renderAll();
+checkMigration();
+
+setTimeout(() => checkAndNotify(false), 1500);
+setInterval(() => checkAndNotify(false), 30 * 60 * 1000);
+
+let lastToday = jalaliToday();
+setInterval(() => {
+  const t = jalaliToday();
+  if (t !== lastToday) { lastToday = t; checkAndNotify(false); renderAll(); }
+}, 60 * 1000);
+</script>
+</body>
+</html>
